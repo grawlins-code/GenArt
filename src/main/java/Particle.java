@@ -7,11 +7,13 @@ public class Particle {
     private int width, height;
     private double angle=0;
     private double angularSpeed=0.05;
-    private int orbitRadius =50;
+    private int orbitRadius =20;
     private int centerX;
     private int centerY;
+    private double timeSinceTouchedMilli;
+    private double nextSpawnAllowedMilli;
 
-    public Particle(int x, int y, int radius, Color color, int windowWidth, int windowHeight){
+    public Particle(int x, int y, int radius, Color color, int windowWidth, int windowHeight,double spawnTimer){
         this.x=x;
         this.y=y;
         this.radius=radius;
@@ -20,10 +22,14 @@ public class Particle {
         yDirection =1;
         width =windowWidth;
         height = windowHeight;
-        xSpeed =(int)(2+Math.random()*(5-2));
-        ySpeed =(int)(2+Math.random()*(5-2));;
-        centerX=windowWidth/2;
-        centerY=windowHeight/2;
+        xSpeed =(int)(1+Math.random()*(2-1));
+        ySpeed =(int)(1+Math.random()*(2-1));;
+        centerX=randInt(0,windowWidth);
+        centerY=randInt(0,windowHeight);
+        angularSpeed=randDouble(0.01,0.5);
+        orbitRadius=randInt(10,40);
+        timeSinceTouchedMilli=System.currentTimeMillis();
+        nextSpawnAllowedMilli=System.currentTimeMillis()+spawnTimer;
     }
     public int randInt(int min,int max){
         return (int)(min+Math.random()*(max-min));
@@ -40,18 +46,58 @@ public class Particle {
 
     public void updateParticle(){
         angle+=angularSpeed;
+
         x=(int)(centerX+orbitRadius*Math.cos(angle));
         y=(int)(centerX+orbitRadius*Math.sin(angle));
+
     }
-//    public void updateParticle(){
-//        if(Math.random()>= .90||x+radius*2> width){
-//            xDirection *= -1;
-//        }
-//        if(y<= 0||y+radius*2> height){
-//            yDirection *= -1;
-//        }
-//        x += xSpeed * xDirection;
-//        y+= ySpeed * yDirection;
-//
-//    }
+    public void linearMotion(){
+        if(Math.random()>= .99||x<=0||x+(radius*2)> width){
+            xDirection *= -1;
+            if(x<0){
+                x=0;
+            }else if(x+(radius*2)>width){
+                x=width-(radius*2);
+            }
+        }
+        if(Math.random()>= .99||y<=0||y+(radius*2)> height){
+            yDirection *= -1;
+            if(y<0){
+                y=0;
+            }else if(y+(radius*2)>height){
+                y=height-(radius*2);
+            }
+        }
+        //if(y<= 0||y+radius*2> height){
+            //yDirection *= -1;
+       //}
+        //if(x<= 0||x+radius*2> width) {
+            //xDirection *= -1;
+        //}
+        x += xSpeed * xDirection;
+        y+= ySpeed * yDirection;
+
+    }
+
+    public int getRadius(){
+        return radius;
+    }
+    public int getCenterX(){
+        return radius +x;
+    }
+    public int getCenterY(){
+        return radius +y;
+    }
+    public void touched(double nowMilli){
+        timeSinceTouchedMilli=nowMilli;
+    }
+    public boolean canSpawn(double nowMilli){
+        return nowMilli>=nextSpawnAllowedMilli;
+    }
+    public void setSpawnCooldown(double nowMilli,double cooldownMilli){
+        nextSpawnAllowedMilli=nowMilli+cooldownMilli;
+    }
+    public boolean shouldDie (double nowMilli, double idleDeathMilli){
+        return nowMilli - timeSinceTouchedMilli > idleDeathMilli;
+    }
 }
